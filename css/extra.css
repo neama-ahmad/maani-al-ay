@@ -1,0 +1,70 @@
+/* إضافات خاصة بموقع معاني الكلمات — فوق هوية بيان (style.css) دون تعديلها */
+
+/* الخطوط: Flat وhafs غير مرفقتين، فنضع بدائل عربية تحمَّل من Google Fonts */
+body{font-family:'Flat','Cairo',sans-serif}
+.txt,.context-verse{font-family:'hafs','Amiri',serif}
+
+/* الشعار نصّي بدل الصورة */
+.logo-wrap{width:auto;height:auto;padding:10px 12px;margin-bottom:.75rem}
+.logo-wrap h1{margin:0;font-family:'Aref Ruqaa','Amiri',serif;font-size:2.3rem;line-height:1.5;
+  background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent; padding-right:10px;}
+body.dark .logo-wrap h1{filter:none}
+.logo-wrap img{
+  width:30%;
+  height:30%;
+}
+
+/* اختيار الملفين يدويًّا */
+#picker{margin-bottom:1.5rem}
+#picker label{display:flex;flex-direction:column;gap:5px;color:var(--primary);font-size:15px;margin-top:10px}
+#picker input[type=file]{font-family:'Flat','Cairo',sans-serif;font-size:14px;color:var(--text)}
+#picker .load-btn{margin-top:14px;padding:8px 26px;border:none;border-radius:50px;background:var(--gold-grad);color:#fff;font-family:inherit;font-size:15px;cursor:pointer}
+
+/* بطاقات معاني الكتب */
+.book-card{background:var(--card);padding:16px 20px;border-radius:14px;margin-bottom:14px;border:1px solid var(--border);
+  border-right:4px solid var(--primary);box-shadow:var(--shadow)}
+.book-title{display:flex;align-items:center;gap:8px;color:var(--primary);font-size:17px;margin:0 0 4px}
+.book-note{color:var(--muted);font-size:14px;margin-bottom:8px}
+.mean-row{padding:8px 0;border-top:1px dashed var(--border);font-size:16px}
+.book-card .mean-row:first-of-type{border-top:0}
+.mean-row .where{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.ent{color:var(--primary);}
+.book-tag{display:inline-block;background:var(--primary-light);color:var(--primary);border:1px solid var(--primary-border);
+  border-radius:8px;padding:0 9px;font-size:13px;margin-inline-end:8px}
+.verse .mean-row{border-top:0;padding:4px 0}
+.gloss{color:var(--muted);font-size:14px;margin:0 0 8px;direction:ltr;text-align:right}
+.section-title{display:flex;align-items:center;gap:8px;color:var(--primary);font-size:18px;margin:22px 0 12px}
+.empty{background:var(--card);border:1.5px solid var(--primary-border);border-radius:14px;padding:18px;text-align:center;color:var(--primary);font-size:18px}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:50px;line-height:2;border-top:1.5px solid var(--context-border);padding-top:16px;padding-bottom:0;margin-bottom: 0; line-height: 1.7;}
+.foot a{color:var(--primary);text-decoration:none}
+@media (max-width:640px){.logo-wrap{padding:8px 20px}.logo-wrap h1{font-size:2rem}.logo-wrap img,body.dark .logo-wrap img{width:40%}#chips .chip{font-size:13px}}
+
+/* بطاقة الموضع: الموضع أولًا ثم الآية ثم المعاني */
+.verse-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;
+  padding-bottom:8px;border-bottom:1px solid var(--border)}
+.verse-head .ref{font-size:14px;}
+.meanings{background:var(--primary-light);border:1px solid var(--primary-border);border-radius:10px;padding:6px 14px;margin:4px 0 10px}
+.meanings .mean-row{border-top:1px dashed var(--primary-border);padding:7px 0;font-size:16.5px}
+.meanings .mean-row:first-child{border-top:0}
+.no-mean{color:var(--muted);font-size:14px;margin:4px 0 10px}
+.verse-footer{justify-content:flex-start}
+
+/* عرض المعاني: صندوق لكل معنى */
+.group-title{display:flex;align-items:center;gap:8px;color:var(--primary);font-size:19px;margin:22px 0 12px;}
+.sense .meanings{margin:0 0 12px;padding:10px 16px}
+.mean-main{font-size:16px;line-height:1.9;color:var(--text)}
+.mean-alt{font-size:14px;color:var(--muted);border-top:1px dashed var(--primary-border);margin-top:6px;padding-top:6px}
+.sense-meta{color:var(--muted);font-size:14px;margin:0 2px 12px;line-height:1.9}
+.sense-meta b{color:var(--primary)}
+.example{border-top:1px solid var(--border);padding-top:10px}
+.example-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.sense-rest .meanings{background:var(--context-bg);border-color:var(--context-border)}
+@media (max-width:640px){.mean-main{font-size:17.5px}.example-head{flex-direction:column;align-items:stretch}}
+.search-box{margin-bottom:0}
+
+.mean-label{color:var(--primary);font-size:14px;margin-bottom:4px}
+.sense-rest .mean-main{font-size:19px;color:var(--text)}
+
+.sense-rest .mean-label{font-size:16px;margin-bottom:8px}
+.sense .example{margin-top:10px}
+.sense .meanings+.example{margin-top:0}
