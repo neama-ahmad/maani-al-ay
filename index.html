@@ -1,33 +1,56 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>معاني كلمات القرآن</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معاني الآي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/mobile-style.css">
+  <link rel="stylesheet" href="css/extra.css">
 </head>
 <body>
-<main>
-  <h1>📖 معاني كلمات القرآن</h1>
-  <p class="mut" id="status" style="text-align:center">جارٍ تحميل البيانات…</p>
-  <div id="picker" class="card" hidden>
-    <p>تعذّر تحميل الملفات تلقائيًّا (يحدث عند فتح الصفحة مباشرة من القرص). اختر الملفين يدويًّا:</p>
-    <div class="row"><label>morphology.json <input type="file" id="fm" accept=".json"></label></div>
-    <div class="row"><label>meanings.json <input type="file" id="fe" accept=".json"></label></div>
-    <button class="p" id="load">تحميل</button>
+
+  <div class="top-bar">
+    <button type="button" id="themeToggle" class="theme-toggle" aria-label="تبديل المظهر">
+      <span id="themeIcon"><i class="fa-solid fa-moon"></i></span>
+      <span id="themeText">الوضع الليلي</span>
+    </button>
   </div>
-  <div class="bar">
-    <input id="q" placeholder="اكتب كلمة أو جذرًا، مثل: أمة، سلطان، حميم" disabled autofocus>
-    <button class="p" id="go" disabled>بحث</button>
+
+  <header>
+    <div class="logo-wrap"><img src="img/favicon.png"> <h1>معاني الآي</h1></div>
+    <p>محرك بحث متكامل للبحث في معاني وغريب كلمات القرآن الكريم..ابحث بكلمة واحدة فقط من القرآن الكريم أشكل عليك معناه وسوف تجد بيانها بحسب  مواضعها في القرآن الكريم..</p>
+  </header>
+
+  <div id="picker" class="search-container" hidden>
+    <p style="margin:0">تعذّر تحميل الملفين تلقائيًّا (يحدث عند فتح الصفحة مباشرة من القرص). اختر الملفين يدويًّا:</p>
+    <label>morphology.json أو morphology.json.gz <input type="file" id="fm" accept=".json,.gz"></label>
+    <label>meanings.json أو meanings.json.gz <input type="file" id="fe" accept=".json,.gz"></label>
+    <button type="button" class="load-btn" id="load">تحميل</button>
   </div>
-  <div id="out"></div>
-  <p class="mut foot">
+
+  <div class="search-container">
+    <div class="search-box">
+      <input type="text" id="q" placeholder="ابدأ بالكتابة مثل: قانتات، أواب، صرعى..." autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+    </div>
+  </div>
+
+
+  <div id="status">انتظر جاري تحميل بيانات المصحف الشريف...</div>
+  <div id="results"></div>
+
+  <p class="foot">
     معاني الغريب وبيانات الآيات: <a href="https://quranpedia.net" target="_blank" rel="noopener">الموسوعة القرآنية quranpedia.net</a>
-    (السراج للخضيري، كلمات القرآن لمخلوف، تذكرة الأريب لابن الجوزي، التبيان لابن الهائم).
-    التحليل الصرفي والجذور: <a href="https://corpus.quran.com" target="_blank" rel="noopener">Quranic Arabic Corpus</a> (د. قيس دوكس، رخصة GNU GPL).
+    — السراج في بيان غريب القرآن للخضيري، وكلمات القرآن لمخلوف، وتذكرة الأريب لابن الجوزي، والتبيان لابن الهائم
+    (إصدار الملفات: meanings 2026-11-28 / morphology 2026-12-05)..
+    التحليل الصرفي والجذور: <a href="https://corpus.quran.com" target="_blank" rel="noopener">Quranic Arabic Corpus</a> (رخصة GNU GPL).
   </p>
-</main>
-<script src="core.js"></script>
-<script src="app.js"></script>
+
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
