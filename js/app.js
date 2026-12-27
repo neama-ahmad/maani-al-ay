@@ -108,12 +108,39 @@
     box.append(txt); return box;
   }
 
-  /* المواضع: خمسة فأقل تُعرض بآياتها، وأكثر من ذلك يُكتفى بأسماء السور وأرقام الآيات */
-  function positionsEl(items, label) {
-    const wrap = el('div');
+  /* مثالان من المواضع. لمعنى «المطر» اختار مالك الموقع سورتي نوح وهود؛ وغير ذلك أقصر آيتين من سورتين مختلفتين */
+  const PREFERRED = { 'المطر': [71, 11] };
+  function pickExamples(items, meaningText) {
+    const pref = PREFERRED[Core.norm(meaningText || '', true)] || [];
+    const out = [];
+    pref.forEach(sn => {
+      const hit = items.filter(i => i.surah === sn).sort((x, y) => x.verse.length - y.verse.length)[0];
+      if (hit && !out.includes(hit)) out.push(hit);
+    });
+    if (out.length >= 2) return out.slice(0, 2);
+    const by = [...items].sort((x, y) => x.verse.length - y.verse.length).filter(i => !out.includes(i));
+    while (out.length < 2 && by.length) out.push(by.splice(by.findIndex(i => !out.some(o => o.surah === i.surah)) >= 0 ? by.findIndex(i => !out.some(o => o.surah === i.surah)) : 0, 1)[0]);
+    return out;
+  }
+
+  /* المواضع: خمسة فأقل تُعرض بآياتها، وأكثر من ذلك أسماء السور وأرقام الآيات (ومعها مثالان إن طُلب) */
+  function positionsEl(items, label, withExamples, meaningText) {
+    const wrap = el('div'), refsOf = list => list.map(i => [i.surah, i.surah_name, i.ayah]);
     if (items.length <= 5) { items.forEach(i => wrap.append(verseEl(i))); return wrap }
-    const m = el('div', 'sense-meta'); m.append(el('b', null, `${label} (${items.length}): `), document.createTextNode(refsText(items.map(i => [i.surah, i.surah_name, i.ayah]))));
-    wrap.append(m); return wrap;
+    if (!withExamples) {                                     // مواضع بلا معنى: أسماء السور وأرقام الآيات فقط
+      const m = el('div', 'sense-meta'); m.append(el('b', null, `${label} (${items.length}): `), document.createTextNode(refsText(refsOf(items))));
+      wrap.append(m); return wrap;
+    }
+    /* مواضع كثيرة لمعنى واحد: مثالان بآيتيهما أولًا، ثم المواضع الأخرى لها المعنى نفسه بعنوان واضح */
+    const ex = pickExamples(items, meaningText), others = items.filter(i => !ex.includes(i));
+    wrap.append(el('div', 'mean-label', `مثالان على هذا المعنى (من ${items.length} موضعًا)`));
+    ex.forEach(i => wrap.append(verseEl(i)));
+    if (others.length) {
+      const box = el('div', 'others');
+      box.append(el('div', 'mean-label', `المواضع الأخرى التي لها المعنى نفسه (${others.length})`), el('div', 'sense-meta', refsText(refsOf(others))));
+      wrap.append(box);
+    }
+    return wrap;
   }
 
   function meaningLine(m, cls) {
@@ -136,7 +163,7 @@
       btn.onclick = () => { const h = box.classList.toggle('hidden'); btn.textContent = h ? label : 'إخفاء الصياغات الأخرى' };
       mb.append(box, btn);
     }
-    card.append(mb, positionsEl(c.items, 'المواضع'));
+    card.append(mb, positionsEl(c.items, 'المواضع', true, c.main.text));
     return card;
   }
 
