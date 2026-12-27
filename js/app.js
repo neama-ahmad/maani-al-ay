@@ -64,6 +64,7 @@
     const q = $('q').value.trim(); if (!IDX) return;
     const out = $('results'); out.replaceChildren();
     if (!q) { $('status').textContent = READY_MSG(); return }
+    if (/\s/.test(q)) { $('status').textContent = ''; out.append(el('div', 'empty', 'يجب أن تبحث عن كلمة واحدة فقط بدون مسافات')); return }
     const R = Core.search(IDX, q);
     if (!R.found) { $('status').textContent = ''; out.append(el('div', 'empty', 'هذه الكلمة ليست من القرآن')); return }
 
@@ -117,15 +118,28 @@
 
   function meaningLine(m, cls) {
     const d = el('div', cls);
-    if (m.span) d.append(el('span', 'ent', `«${m.entry}»: `));
-    d.append(document.createTextNode(m.text)); return d;
+    if (m.span || m.empty) d.append(el('span', 'ent', `«${m.entry}»: `));
+    if (m.empty) d.append(el('span', 'mean-note', '(المعنى غير مكتمل في المصادر المعتمدة)'));
+    else {
+      d.append(document.createTextNode(m.text));
+      if (m.incomplete) d.append(document.createTextNode(' …'), el('span', 'mean-note', '(النص غير مكتمل في في المصادر المعتمدة)'));
+    }
+    return d;
   }
 
   /* صندوق لكل معنى: نصّ الكتب كما ورد، ثم المواضع التي ورد فيها */
   function senseBox(c) {
     const card = el('div', 'verse sense'), mb = el('div', 'meanings');
     mb.append(meaningLine(c.main, 'mean-main'));
-    c.variants.forEach(v => mb.append(meaningLine(v, 'mean-alt')));
+    c.variants.slice(0, 3).forEach(v => mb.append(meaningLine(v, 'mean-alt')));
+    const more = c.variants.slice(3);
+    if (more.length) {                                    // لا تُخفى أي صياغة: تظهر كلها بضغطة
+      const box = el('div', 'hidden'); more.forEach(v => box.append(meaningLine(v, 'mean-alt')));
+      const n = more.length, label = n === 1 ? 'عرض صياغة أخرى' : n === 2 ? 'عرض صياغتين أخريين' : `عرض ${n} صياغات أخرى`;
+      const btn = el('button', 'var-toggle', label); btn.type = 'button';
+      btn.onclick = () => { const h = box.classList.toggle('hidden'); btn.textContent = h ? label : 'إخفاء الصياغات الأخرى' };
+      mb.append(box, btn);
+    }
     card.append(mb, positionsEl(c.items, 'المواضع'));
     return card;
   }
@@ -133,7 +147,10 @@
   /* مواضع الكلمة التي لم يرد لها نص في الكتب: بلا أي معنى */
   function restBox(a) {
     const card = el('div', 'verse sense sense-rest');
-    card.append(el('div', 'mean-label', `مواضع أخرى للكلمة (${a.rest.length})`), positionsEl(a.rest, 'المواضع'));
+    const label = a.clusters.length
+      ? `مواضع أخرى للكلمة (${a.rest.length})`
+      : `لا يوجد لهذه الكلمة معنى في كتب الغريب المعتمدة في المصادر — مواضعها (${a.rest.length})`;
+    card.append(el('div', 'mean-label', label), positionsEl(a.rest, 'المواضع'));
     return card;
   }
 
