@@ -10,6 +10,7 @@
     return s.replace(/[أإآٱءىةؤئ]/g, c => MAP[c]).replace(/ا+/g, 'ا');
   }
   const loose = s => norm(s, false).replace(/ا/g, '');   // مفتاح مرن لمطابقة معاني الغريب
+  const skel = s => norm(s, false).replace(/[اويى]/g, '');  // هيكل الحروف الساكنة: لاختلاف الإملاء فقط
 
   /* أول مدى كلمات في الآية يطابق عبارة الكتاب: [من، إلى، دقيق] */
   function align(wk, t) {
@@ -32,14 +33,35 @@
   /* حذف الرمز [زه] الوارد في نص بعض المعاني */
   const cleanMeaning = t => (t || '').replace(/\s*\[زه\]/g, '').replace(/\s{2,}/g, ' ').trim();
 
+  /* معانٍ مقطوعة في ملف البيانات نفسه (مثل «وجبت و»): نكشفها لنعلّمها، ولا نُكملها من عندنا */
+  const OPEN_WORDS = new Set(['و', 'في', 'من', 'علي', 'عن', 'الي', 'او', 'ثم', 'ان', 'اي', 'يعني', 'قال', 'قوله', 'لان', 'ب', 'ل', 'بين', 'مع', 'حتي']);
+  function completeness(t) {
+    const x = (t || '').trim();
+    if (!x) return { incomplete: true, empty: true };
+    if (/[.؟?!؛;…»"”)]\s*$/.test(x)) return { incomplete: false, empty: false };      // ينتهي بعلامة تمام
+    const toks = x.replace(/[\s،,:\-–]+$/, '').split(/\s+/).map(w => norm(w, false)).filter(Boolean);
+    const open = /[،,:\-–]\s*$/.test(x) || OPEN_WORDS.has(toks[toks.length - 1]);
+    return { incomplete: open, empty: open && toks.every(w => OPEN_WORDS.has(w)) };
+  }
+
+  /* احتياطي: مطابقة بهيكل الحروف، تُقبل فقط إذا كانت المطابقة الوحيدة في الآية (حتى لا تُنسب لكلمة خطأ) */
+  function alignSkel(wk2, t) {
+    if (t.length < 3) return null;
+    const n = wk2.length, found = [];
+    for (let len = 1; len <= 3; len++)
+      for (let i = 0; i + len <= n; i++) if (wk2.slice(i, i + len).join('') === t) found.push([i + 1, i + len, 0]);
+    return found.length === 1 ? found[0] : null;
+  }
+
   function push(map, k, id) { if (!k) return; let a = map.get(k); if (!a) map.set(k, a = []); if (a[a.length - 1] !== id) a.push(id); }
 
   function buildIndex(P, M) {
-    const words = [], verses = new Map(), stemMap = new Map(), whole = new Map(), rootMap = new Map(), wk = new Map(), mean = new Map();
+    const words = [], verses = new Map(), stemMap = new Map(), whole = new Map(), rootMap = new Map(), wk = new Map(), wk2 = new Map(), mean = new Map();
     for (const a of P) {
       const ws = a.morphology.words, key = a.surah + ':' + a.ayah;
       verses.set(key, ws.map(w => w.text).join(' '));
       wk.set(key, ws.map(w => loose(w.text)));
+      wk2.set(key, ws.map(w => skel(w.text)));
       for (const w of ws) {
         const id = words.length;
         const st = w.segments.find(g => g.role === 'stem') || null;
@@ -58,11 +80,11 @@
       for (const b of a.meanings) {
         const bi = b.book_info; books.set(bi.id, bi);
         for (const w of b.words) {
-          const al = align(k, loose(w.text)); stat.total++;
+          const al = align(k, loose(w.text)) || alignSkel(wk2.get(key) || [], skel(w.text)); stat.total++;
           stat[al ? (al[2] ? 'exact' : 'near') : 'none']++;
           if (!al) continue;
           let arr = mean.get(key); if (!arr) mean.set(key, arr = []);
-          arr.push({ from: al[0], to: al[1], exact: al[2], bid: bi.id, book: bi.name, author: bi.author || '', entry: w.text, meaning: cleanMeaning(w.meaning) });
+          arr.push({ from: al[0], to: al[1], exact: al[2], bid: bi.id, book: bi.name, author: bi.author || '', entry: w.text, meaning: cleanMeaning(w.meaning), ...completeness(cleanMeaning(w.meaning)) });
         }
       }
     }
@@ -111,7 +133,7 @@
     vars.forEach(v => (idx.rootMap.get(v) || []).forEach(i => hit.add(i)));
     if (!hit.size) return { found: false };
     const W = idx.words;
-    const ids = [...hit].sort((x, y) => (W[x].s - W[y].s) || (W[x].a - W[y].a) || (W[x].no - W[y].no)).slice(0, 4000);
+    const ids = [...hit].sort((x, y) => (W[x].s - W[y].s) || (W[x].a - W[y].a) || (W[x].no - W[y].no));
     const groups = new Map(), summary = new Map(), verseSet = new Set();
     for (const id of ids) {
       const w = idx.words[id], vk = w.s + ':' + w.a; verseSet.add(vk);
@@ -125,7 +147,7 @@
       const gk = w.lemma || w.text;
       let g = groups.get(gk); if (!g) groups.set(gk, g = { lemma: gk, root: w.root, pos: w.pos, direct: false, items: [] });
       g.direct = g.direct || dset.has(id);
-      g.items.push({ surah: w.s, surah_name: SURAHS[w.s - 1], ayah: w.a, verse: idx.verses.get(vk), hl: w.no - 1, gloss: w.tr, meanings: ms.map(m => ({ book: m.book, author: m.author, entry: m.entry, meaning: m.meaning, span: m.to > m.from })) });
+      g.items.push({ surah: w.s, surah_name: SURAHS[w.s - 1], ayah: w.a, verse: idx.verses.get(vk), hl: w.no - 1, gloss: w.tr, meanings: ms.map(m => ({ book: m.book, author: m.author, entry: m.entry, meaning: m.meaning, span: m.to > m.from, incomplete: m.incomplete, empty: m.empty })) });
     }
     const gl = [...groups.values()].sort((a, b) => (b.direct - a.direct) || (b.items.length - a.items.length));
     const byBook = new Map();
@@ -174,7 +196,7 @@
       use.forEach(m => {
         const key = norm(m.meaning, true); if (!key) return;
         let e = strs.get(key);
-        if (!e) { let tk = tokens(m.meaning); if (!tk.length) tk = [key]; strs.set(key, e = { text: m.meaning, entry: m.entry, span: m.span, tk, pos: new Set() }) }
+        if (!e) { let tk = tokens(m.meaning); if (!tk.length) tk = [key]; strs.set(key, e = { text: m.meaning, entry: m.entry, span: m.span, incomplete: m.incomplete, empty: m.empty, tk, pos: new Set() }) }
         e.pos.add(idx); withMean.add(idx);
       });
     });
@@ -187,7 +209,7 @@
     const clusters = groups.map(g => {
       const pos = new Set(); g.members.forEach(e => e.pos.forEach(p => pos.add(p)));
       const idxs = [...pos].sort((x, y) => x - y);
-      return { main: g.seed, variants: g.members.slice(1, 4), count: idxs.length, positions: idxs.map(i => [items[i].surah, items[i].surah_name, items[i].ayah]),
+      return { main: g.seed, variants: g.members.slice(1), count: idxs.length, positions: idxs.map(i => [items[i].surah, items[i].surah_name, items[i].ayah]),
                items: idxs.map(i => items[i]) };
     }).sort((x, y) => y.count - x.count || x.items[0].surah - y.items[0].surah);
     /* صناديق تشترك في المواضع نفسها تُعرض في صندوق واحد (دمج للعرض فقط، بنصوص الكتب كما هي) */
@@ -197,7 +219,7 @@
       const m = byPos.get(k);
       if (m) m.variants.push(c.main, ...c.variants); else byPos.set(k, c);
     });
-    const merged = [...byPos.values()]; merged.forEach(c => { c.variants = c.variants.slice(0, 5) });
+    const merged = [...byPos.values()];
     clusters.length = 0; clusters.push(...merged);
     const rest = items.filter((_, i) => !withMean.has(i));
     return { total: items.length, noMeaning: rest.length, clusters, rest, restPositions: rest.map(it => [it.surah, it.surah_name, it.ayah]) };
