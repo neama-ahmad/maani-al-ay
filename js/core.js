@@ -69,6 +69,11 @@
     return !align(ayahKeys, loose(nxt.text)) && !alignSkel(ayahSkel, skel(nxt.text));
   }
 
+  /* استثناءات يدوية بقرار مالك الموقع (ملفات البيانات الأصلية لا تُعدَّل):
+     الكهف 18:95 «بقوة» ورد في تذكرة الأريب بمعنى «يعني الالهة»، وهو معناها الوحيد في الملف،
+     فيُستثنى هذا المعنى ويبقى الموضع بلا معنى. */
+  const DROPS = [{ surah: 18, ayah: 95, entry: norm('بقوة', false), bad: norm('الالهة', false) }];
+
   function push(map, k, id) { if (!k) return; let a = map.get(k); if (!a) map.set(k, a = []); if (a[a.length - 1] !== id) a.push(id); }
 
   function buildIndex(P, M) {
@@ -105,6 +110,7 @@
           if (!al) continue;
           let arr = mean.get(key); if (!arr) mean.set(key, arr = []);
           const cm = cleanMeaning(meaningText);
+          if (DROPS.some(f => f.surah === a.surah && f.ayah === a.ayah && norm(w.text, false) === f.entry && norm(cm, false).includes(f.bad))) continue;
           arr.push({ from: al[0], to: al[1], exact: al[2], bid: bi.id, book: bi.name, author: bi.author || '', entry: w.text, meaning: cm, joined, ...completeness(cm) });
         }
       }
