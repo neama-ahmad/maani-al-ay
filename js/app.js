@@ -118,12 +118,8 @@
 
   function meaningLine(m, cls) {
     const d = el('div', cls);
-    if (m.span || m.empty) d.append(el('span', 'ent', `«${m.entry}»: `));
-    if (m.empty) d.append(el('span', 'mean-note', '(المعنى غير مكتمل في المصادر المعتمدة)'));
-    else {
-      d.append(document.createTextNode(m.text));
-      if (m.incomplete) d.append(document.createTextNode(' …'), el('span', 'mean-note', '(النص غير مكتمل في في المصادر المعتمدة)'));
-    }
+    if (m.span) d.append(el('span', 'ent', `«${m.entry}»: `));
+    d.append(document.createTextNode(m.text + (m.incomplete ? ' …' : '')));
     return d;
   }
 
@@ -131,8 +127,8 @@
   function senseBox(c) {
     const card = el('div', 'verse sense'), mb = el('div', 'meanings');
     mb.append(meaningLine(c.main, 'mean-main'));
-    c.variants.slice(0, 3).forEach(v => mb.append(meaningLine(v, 'mean-alt')));
-    const more = c.variants.slice(3);
+    c.variants.slice(0, 6).forEach(v => mb.append(meaningLine(v, 'mean-alt')));
+    const more = c.variants.slice(6);
     if (more.length) {                                    // لا تُخفى أي صياغة: تظهر كلها بضغطة
       const box = el('div', 'hidden'); more.forEach(v => box.append(meaningLine(v, 'mean-alt')));
       const n = more.length, label = n === 1 ? 'عرض صياغة أخرى' : n === 2 ? 'عرض صياغتين أخريين' : `عرض ${n} صياغات أخرى`;
@@ -149,7 +145,7 @@
     const card = el('div', 'verse sense sense-rest');
     const label = a.clusters.length
       ? `مواضع أخرى للكلمة (${a.rest.length})`
-      : `لا يوجد لهذه الكلمة معنى في كتب الغريب المعتمدة في المصادر — مواضعها (${a.rest.length})`;
+      : 'لا يوجد لهذه الكلمة معنى في كتب الغريب المعتمدة في مصادرنا لوضوحها';
     card.append(el('div', 'mean-label', label), positionsEl(a.rest, 'المواضع'));
     return card;
   }
