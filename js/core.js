@@ -53,6 +53,22 @@
     return found.length === 1 ? found[0] : null;
   }
 
+  /* مدخل مقطوع في آخره (ينتهي بعطف أو حرف جر أو كلمة تبدأ بواو العطف بلا علامة ختام) */
+  function endsOpen(t) {
+    const x = (t || '').trim();
+    if (!x || /[.؟?!؛;…»"”)]\s*$/.test(x)) return false;
+    const toks = x.replace(/[\s،,:\-–]+$/, '').split(/\s+/), last = norm(toks[toks.length - 1] || '', false);
+    return OPEN_WORDS.has(last) || (last.length >= 3 && last[0] === 'و');
+  }
+  const selfSame = e => { const a = norm(e.text, false), b = norm(e.meaning, false); return a.length >= 8 && a === b };
+  /* دمج صارم: مدخل مقطوع يليه مباشرةً (في الكتاب والآية نفسيهما) مدخل نصه = معناه، لا يبدأ بواو، ولا يطابق كلمة في الآية.
+     لا يُدمج غير ذلك، وكل ما يُدمج يُعلَّم في الواجهة. */
+  function canJoin(cur, nxt, ayahKeys, ayahSkel) {
+    if (!nxt || selfSame(cur) || !selfSame(nxt) || !endsOpen(cur.meaning)) return false;
+    if (norm(nxt.text, false).startsWith('و')) return false;
+    return !align(ayahKeys, loose(nxt.text)) && !alignSkel(ayahSkel, skel(nxt.text));
+  }
+
   function push(map, k, id) { if (!k) return; let a = map.get(k); if (!a) map.set(k, a = []); if (a[a.length - 1] !== id) a.push(id); }
 
   function buildIndex(P, M) {
@@ -79,12 +95,17 @@
       const key = a.surah + ':' + a.ayah, k = wk.get(key) || [];
       for (const b of a.meanings) {
         const bi = b.book_info; books.set(bi.id, bi);
-        for (const w of b.words) {
+        const bw = b.words;
+        for (let wi = 0; wi < bw.length; wi++) {
+          const w = bw[wi];
+          let meaningText = w.meaning, joined = false;
+          if (canJoin(w, bw[wi + 1], k, wk2.get(key) || [])) { meaningText = (w.meaning || '').trim() + ' ' + (bw[wi + 1].meaning || '').trim(); joined = true; wi++; stat.joined = (stat.joined || 0) + 1 }
           const al = align(k, loose(w.text)) || alignSkel(wk2.get(key) || [], skel(w.text)); stat.total++;
           stat[al ? (al[2] ? 'exact' : 'near') : 'none']++;
           if (!al) continue;
           let arr = mean.get(key); if (!arr) mean.set(key, arr = []);
-          arr.push({ from: al[0], to: al[1], exact: al[2], bid: bi.id, book: bi.name, author: bi.author || '', entry: w.text, meaning: cleanMeaning(w.meaning), ...completeness(cleanMeaning(w.meaning)) });
+          const cm = cleanMeaning(meaningText);
+          arr.push({ from: al[0], to: al[1], exact: al[2], bid: bi.id, book: bi.name, author: bi.author || '', entry: w.text, meaning: cm, joined, ...completeness(cm) });
         }
       }
     }
@@ -147,7 +168,7 @@
       const gk = w.lemma || w.text;
       let g = groups.get(gk); if (!g) groups.set(gk, g = { lemma: gk, root: w.root, pos: w.pos, direct: false, items: [] });
       g.direct = g.direct || dset.has(id);
-      g.items.push({ surah: w.s, surah_name: SURAHS[w.s - 1], ayah: w.a, verse: idx.verses.get(vk), hl: w.no - 1, gloss: w.tr, meanings: ms.map(m => ({ book: m.book, author: m.author, entry: m.entry, meaning: m.meaning, span: m.to > m.from, incomplete: m.incomplete, empty: m.empty })) });
+      g.items.push({ surah: w.s, surah_name: SURAHS[w.s - 1], ayah: w.a, verse: idx.verses.get(vk), hl: w.no - 1, gloss: w.tr, meanings: ms.map(m => ({ book: m.book, author: m.author, entry: m.entry, meaning: m.meaning, span: m.to > m.from, incomplete: m.incomplete, empty: m.empty, joined: m.joined })) });
     }
     const gl = [...groups.values()].sort((a, b) => (b.direct - a.direct) || (b.items.length - a.items.length));
     const byBook = new Map();
@@ -192,15 +213,15 @@
   function analyze(items) {
     const strs = new Map(), withMean = new Set();
     items.forEach((it, idx) => {
-      const single = it.meanings.filter(m => !m.span), use = single.length ? single : it.meanings;
+      const use = it.meanings.filter(m => !m.empty);   // كل ما ينطبق على الموضع: معنى الكلمة ومعنى العبارة التي تضمها (المدخل الفارغ لا يحمل معنى)
       use.forEach(m => {
         const key = norm(m.meaning, true); if (!key) return;
         let e = strs.get(key);
-        if (!e) { let tk = tokens(m.meaning); if (!tk.length) tk = [key]; strs.set(key, e = { text: m.meaning, entry: m.entry, span: m.span, incomplete: m.incomplete, empty: m.empty, tk, pos: new Set() }) }
+        if (!e) { let tk = tokens(m.meaning); if (!tk.length) tk = [key]; strs.set(key, e = { text: m.meaning, entry: m.entry, span: m.span, incomplete: m.incomplete, empty: m.empty, joined: m.joined, tk, pos: new Set() }) }
         e.pos.add(idx); withMean.add(idx);
       });
     });
-    const list = [...strs.values()].sort((x, y) => y.pos.size - x.pos.size || x.text.length - y.text.length);
+    const list = [...strs.values()].sort((x, y) => (x.span - y.span) || (y.pos.size - x.pos.size) || (x.text.length - y.text.length));   // معنى الكلمة أولًا ثم العبارة
     const groups = [];
     list.forEach(e => {
       const g = groups.find(g => similar(g.seed.tk, e.tk));
