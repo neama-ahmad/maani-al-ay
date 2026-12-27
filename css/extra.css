@@ -68,3 +68,7 @@ body.dark .logo-wrap h1{filter:none}
 .sense-rest .mean-label{font-size:16px;margin-bottom:8px}
 .sense .example{margin-top:10px}
 .sense .meanings+.example{margin-top:0}
+
+
+.others{margin-top:12px;padding:10px 14px;background:var(--primary-light);border:1px solid var(--primary-border);border-radius:10px}
+.others .sense-meta{margin:0;color:var(--text)}
