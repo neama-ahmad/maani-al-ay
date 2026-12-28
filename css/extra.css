@@ -72,3 +72,4 @@ body.dark .logo-wrap h1{filter:none}
 
 .others{margin-top:12px;padding:10px 14px;background:var(--primary-light);border:1px solid var(--primary-border);border-radius:10px}
 .others .sense-meta{margin:0;color:var(--text)}
+.site-footer{font-family:'Flat','Cairo',sans-serif}
