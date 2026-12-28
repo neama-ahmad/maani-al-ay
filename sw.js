@@ -1,6 +1,6 @@
 /* Service Worker — معاني الآي
    لتحديث التطبيق عند الجميع: غيّر رقم VERSION ثم ارفع الملف. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `maani-shell-${VERSION}`;   // الصفحة والتنسيق والسكربتات
 const DATA = `maani-data-${VERSION}`;     // ملفات البيانات الكبيرة
 const EXT = `maani-ext-${VERSION}`;       // الخطوط والأيقونات من CDN
