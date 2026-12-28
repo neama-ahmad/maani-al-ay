@@ -424,3 +424,39 @@
   #status{
     font-size: 14px;
   }
+
+/* تذييل التواصل — بيان المتشابه
+   يقرأ متغيرات الموقع، وإن لم توجد تُستخدم القيم الاحتياطية (الوضع النهاري). */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 2.5rem auto 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border, #e9decb);
+  color: var(--muted, #786a56);
+  font-family: 'Flat', sans-serif;
+  font-size: 14px;
+  text-align: center;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary, #b88936);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 4px 12px;
+  border: 1.5px solid var(--primary-border, #e5cfa3);
+  border-radius: 999px;
+  background: var(--primary-light, #fbf5e8);
+  transition: all 0.2s ease;
+}
+
+.site-footer a:hover {
+  color: var(--primary-hover, #9a6f24);
+  border-color: var(--primary, #b88936);
+}
