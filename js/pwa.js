@@ -1,7 +1,22 @@
-/* تسجيل التطبيق (PWA) وزر «تثبيت التطبيق» */
+/* تسجيل التطبيق (PWA) + التحديث التلقائي + زر «تثبيت التطبيق» */
 (function () {
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* بلا دعم أو بلا HTTPS */ }) });
+    /* عند تفعيل نسخة جديدة من sw.js تُعاد الصفحة مرة واحدة لتعمل بآخر الملفات (لا حذف ولا إعادة تثبيت) */
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;          // أول تثبيت: لا حاجة لإعادة التحميل
+      reloading = true; location.reload();
+    });
+
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+        const check = () => reg.update().catch(() => { /* دون اتصال */ });
+        check();                                                         // عند كل فتح
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) check() });   // عند العودة للتطبيق
+        setInterval(check, 30 * 60 * 1000);                              // وكل نصف ساعة إن بقي مفتوحًا
+      }).catch(() => { /* بلا دعم أو بلا HTTPS */ });
+    });
   }
 
   let deferred = null;
