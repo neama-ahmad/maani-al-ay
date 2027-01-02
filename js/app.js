@@ -36,6 +36,7 @@
       const [P, M] = await Promise.all([fetchJSON('data/morphology.json'), fetchJSON('data/meanings.json')]);
       ready(P.data, M.data);
     } catch (e) {
+      if (navigator.onLine === false) { location.replace('offline.html'); return }   // دون اتصال: صفحة «لا يوجد اتصال»
       $('status').textContent = 'تعذّر التحميل التلقائي للبيانات.';
       $('picker').hidden = false;
     }
